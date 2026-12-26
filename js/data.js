@@ -296,7 +296,7 @@ Desk Calendars|calendar|60|||`]] },
   const home = {
     strip: ['Since 1985, Station Road, Chalisgaon', 'Pay by UPI with no extra charge', 'Send your design on WhatsApp'],
     hero: { title: 'Good news travels on good paper', text: 'Wedding cards, banners, boxes and bill books from Manisha Printers in Chalisgaon. Pick a card off the line to begin.', btn: 'See wedding cards', link: '#c-wedding', btn2: 'Get a quote', link2: '#quote', bg: '#dff1ee' },
-    gallery: { cat: 'wedding', style: 'line' },
+    gallery: { cat: 'wedding' },
     trust: [{ icon: 'press', title: 'Printing since 1985', text: 'Our shop is on Station Road, Chalisgaon' }, { icon: 'proof', title: 'You approve it first', text: 'We send the design before we print' }, { icon: 'rupee', title: 'Pay straight by UPI', text: 'No gateway, no extra charge' }],
     slides: [
       { on: true, title: 'Banners by the square foot', text: 'Type the size, pick the material, see the price.', btn: 'Price a banner', link: '#p-flex-flex-banner', bg: '#ff4e00', ink: '#2b0d00', product: 'flex-flex-banner', photo: [] },

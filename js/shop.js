@@ -153,12 +153,12 @@ V.home = () => {
   <section class="wrap sec"><div class="sh"><h2>From the shop</h2><a href="#gallery">Open the gallery</a></div><div class="nine">${wallOf(wall)}</div></section>`;
 };
 V.home.after = () => {
-  hang(S.home.gallery.cat, S.home.gallery.style);
+  hang(S.home.gallery.cat);
   const tr = $('track'); if (tr) tr.parentNode.onclick = e => { const b = e.target.closest('[data-sl]'); if (!b) return; const n = tr.children.length, i = Math.round(tr.scrollLeft / tr.clientWidth) + +b.dataset.sl; tr.scrollTo({ left: ((i + n) % n) * tr.clientWidth, behavior: calm ? 'auto' : 'smooth' }); };
 };
-function hang(cat, style = S.home.gallery.style) {
+function hang(cat) {
   const l = inCat(cat), first = l.filter(p => p.design || p.photos.length), show = (first.length >= 4 ? first : [...first, ...l.filter(p => p.featured), ...l]).filter((p, i, a) => a.indexOf(p) === i);
-  if ($('hang')) stopGallery = makeGallery($('hang'), show, { style, onPick: (p, from) => { flyFrom = from; location.hash = 'p-' + p.id; } });
+  if ($('hang')) stopGallery = makeGallery($('hang'), show, { onPick: (p, from) => { flyFrom = from; location.hash = 'p-' + p.id; } });
 }
 const wallOf = l => `<div class="wall">${l.map((p, i) => `<a href="#p-${esc(p.id)}" class="${i % 5 === 0 ? 'bigw' : ''}">${Art.tile(p)}<span><b>${esc(p.name)}</b><i class="btn sm">Order</i></span></a>`).join('')}</div>`;
 
