@@ -1,7 +1,6 @@
-/* Storage. Every read and write of the site goes through this one object.
-   Today it uses the visitor's own browser (localStorage). To move to Supabase, keep the method
-   names, replace the bodies, and set `remote` to true. docs/BACKEND.md lists the tables. */
-const Store = (() => {
+/* Storage without a server: everything stays in the visitor's own browser (localStorage).
+   js/supabase.js has the same methods for the real shop and picks which one is used as `Store`. */
+const LocalStore = (() => {
   const KEY = 'manisha-', DOCS = ['settings', 'home', 'categories', 'products', 'offers', 'pages'];
   const read = (k, d) => { try { const x = JSON.parse(localStorage.getItem(KEY + k)); return x ?? d; } catch { return d; } };
   const write = (k, v) => { try { localStorage.setItem(KEY + k, JSON.stringify(v)); return true; } catch { return false; } };
@@ -11,8 +10,10 @@ const Store = (() => {
   const session = { get: k => { try { return sessionStorage.getItem(KEY + k); } catch { return null; } }, set: (k, v) => { try { v == null ? sessionStorage.removeItem(KEY + k) : sessionStorage.setItem(KEY + k, v); } catch { } } };
 
   return {
+    problem: '', // why the last save failed, in words for the reader. Empty here means the browser is full.
+    stale: false, // true when the server could not be reached and older content is showing
     remote: false, // false: orders stay in this browser, so customers are asked to send them on WhatsApp too
-    DOCS, session,
+    DOCS, session, read, write, fill,
 
     /* Shop content: one document per name in DOCS */
     async load() { return Object.fromEntries(DOCS.map(d => [d, fill(read(d, null), DEFAULTS[d])])); },
@@ -21,16 +22,25 @@ const Store = (() => {
 
     /* Lists that customers add to and only the owner reads: 'orders' and 'enquiries' */
     async list(kind) { return read(kind, []); },
+    async waiting(kind) { return read(kind, []).filter(r => r.status === 'New').length; },
     async add(kind, row) { return write(kind, [row, ...read(kind, [])]); },
     async update(kind, id, change) { return write(kind, read(kind, []).map(r => (r.id === id ? { ...r, ...change } : r))); },
     async remove(kind, id) { return write(kind, read(kind, []).filter(r => r.id !== id)); },
     async find(kind, id) { return read(kind, []).find(r => r.id === id) || null; },
+
+    /* A customer places an order, opens it again and says it is paid */
+    async place(order) { return write('orders', [order, ...read('orders', [])]) ? order.id : ''; },
+    async order(id) { return this.find('orders', id); },
+    async claim(id, ref, file) { return this.update('orders', id, { pay: { state: 'claimed', ref, shot: file?.src || '' } }); },
 
     /* The visitor's own cart. It stays in the browser in every version. */
     cart: () => read('cart', []), saveCart: c => write('cart', c),
 
     /* Pictures. Returns something that works as an <img src>. */
     async upload(file, max) { return shrink(file, max); },
+
+    /* A file from a customer. Only pictures can be kept here, other files are noted by name. */
+    async attach(file) { let src = ''; if (file.type.startsWith('image/')) try { src = await shrink(file, 900); } catch { } return { name: file.name, src }; },
 
     /* The one owner login. In the browser version it only hides the owner pages. */
     hasOwner: () => !!read('pass', null),

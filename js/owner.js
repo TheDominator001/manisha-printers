@@ -29,7 +29,7 @@ const Owner = (() => {
     const touch = () => { dirty = true; f.querySelector('.osave .err').textContent = ''; $('odirty').textContent = 'Not saved yet'; o.preview?.(draft); };
     draw(); if (dirty) $('odirty').textContent = 'Not saved yet';
     f.oninput = e => { const t = e.target, p = t.dataset.p; if (!p) return; put(draft, p, t.type === 'checkbox' ? t.checked : t.dataset.t === 'num' ? num(t.value) : t.value); touch(); };
-    const addPics = async (inp, files) => { const path = inp.dataset.pics, list = get(draft, path); for (const x of [...files].slice(0, +inp.dataset.max - list.length)) try { list.push(await Store.upload(x, +inp.dataset.px)); } catch { f.querySelector('.osave .err').textContent = `${x.name} could not be opened. Use a JPG or PNG picture.`; } draw(); touch(); };
+    const addPics = async (inp, files) => { const path = inp.dataset.pics, list = get(draft, path); for (const x of [...files].slice(0, +inp.dataset.max - list.length)) try { list.push(await Store.upload(x, +inp.dataset.px)); } catch { f.querySelector('.osave .err').textContent = Store.problem || `${x.name} could not be opened. Use a JPG or PNG picture.`; } draw(); touch(); };
     f.onchange = e => { if (e.target.dataset.pics) addPics(e.target, e.target.files); };
     f.ondragover = e => { if (e.target.closest('.drop')) e.preventDefault(); };
     f.ondrop = e => { const d = e.target.closest('.drop'); if (d) { e.preventDefault(); addPics(d.querySelector('input'), e.dataTransfer.files); } };
@@ -41,9 +41,9 @@ const Owner = (() => {
       draw(); touch(); if (act === 'add') $(`o-${path.replace(/\./g, '-')}-${l.length - 1}${blanks[path.replace(/\.\d+/g, '')] && typeof blanks[path.replace(/\.\d+/g, '')] === 'object' ? '-' + spec_first(path) : ''}`)?.focus();
     };
     const spec_first = path => { let fs = spec, cur = null; for (const k of path.split('.')) { if (/^\d+$/.test(k)) continue; cur = fs.find(x => x.k === k); fs = cur?.of || []; } return cur?.of?.find(x => !['list', 'pics', 'bool'].includes(x.t))?.k; };
-    f.onsubmit = async e => { e.preventDefault(); const v = JSON.parse(JSON.stringify(draft, (k, x) => (k === '_open' ? undefined : x))), msg = await onSave(v); f.querySelector('.osave .err').textContent = msg || ''; if (!msg) { dirty = false; if ($('odirty')) $('odirty').textContent = 'Saved'; toast(Store.remote ? 'Saved. Customers see it now.' : 'Saved in this browser'); redraw(); } };
+    f.onsubmit = async e => { e.preventDefault(); const v = JSON.parse(JSON.stringify(draft, (k, x) => (k === '_open' ? undefined : x))), b = f.querySelector('.osave .btn'); b.disabled = true; const msg = await onSave(v); b.disabled = false; f.querySelector('.osave .err').textContent = msg || ''; if (!msg) { dirty = false; if ($('odirty')) $('odirty').textContent = 'Saved'; toast(Store.remote ? 'Saved. Customers see it now.' : 'Saved in this browser'); redraw(); } };
   }
-  const put2 = async (doc, v) => { if (!await Store.save(doc, v)) return 'This browser’s storage is full. Remove some photos and try again.'; S[doc] = v; return ''; };
+  const put2 = async (doc, v) => { if (!await Store.save(doc, v)) return Store.problem || 'This browser’s storage is full. Remove some photos and try again.'; S[doc] = v; return ''; };
 
   /* ---------- Frame ---------- */
   function shell(tab, html) {
@@ -55,21 +55,22 @@ const Owner = (() => {
 
   /* ---------- Orders ---------- */
   const STATUS = ['New', 'Design sent', 'Printing', 'Ready', 'Delivered', 'Cancelled'], PAY = { due: 'Not paid', claimed: 'Check payment', received: 'Paid' };
-  const pics = l => (l || []).map(f => (picture(f.src) ? `<a href="${esc(picture(f.src))}" download="${esc(f.name)}"><img src="${esc(picture(f.src))}" alt="${esc(f.name)}"></a>` : `<span>${esc(f.name)} (ask for this file on WhatsApp)</span>`)).join('');
+  const pics = l => (l || []).map(f => (f.file ? `<a href="${esc(link(f.file))}" target="_blank" rel="noopener">${/\.(jpe?g|png|webp|gif)$/.test(f.path) ? `<img src="${esc(picture(f.file))}" alt="${esc(f.name)}">` : `Open ${esc(f.name)}`}</a>` : picture(f.src) ? `<a href="${esc(picture(f.src))}" download="${esc(f.name)}"><img src="${esc(picture(f.src))}" alt="${esc(f.name)}"></a>` : `<span>${esc(f.name)} (ask for this file on WhatsApp)</span>`)).join('');
   const reply = (x, text) => { let d = x.phone.replace(/\D/g, ''); if (d.length === 10) d = '91' + d; return d.length > 10 ? `<a class="btn line sm" href="https://wa.me/${d}?text=${encodeURIComponent(text)}" target="_blank" rel="noopener">${WA}Message customer</a>` : ''; };
+  const failed = (t, n) => { box().innerHTML = shell(t, `<div class="oh"><div><h1>${n}</h1><p class="err" role="alert">${esc(Store.problem)}</p></div></div>`); };
   async function orders() {
-    const l = await Store.list('orders');
+    const l = await Store.list('orders'); if (!l) return failed('orders', 'Orders');
     box().innerHTML = shell('orders', `<div class="oh"><div><h1>Orders</h1><p class="lead">${l.length ? 'Newest first. Check your bank or UPI app before you press Payment received.' : 'Orders appear here.'}</p></div></div>${l.map(o => `<article class="ord" data-id="${esc(o.id)}"><header><h2>${esc(o.id)}</h2><span class="pst ${esc(o.pay.state)}">${PAY[o.pay.state]}</span><span>${when(o.at)}</span><b>${inr(o.total)}</b></header>
       <div class="ogrid"><div><b>${esc(o.name)}</b><p>${esc(o.phone)}${o.email ? `<br>${esc(o.email)}` : ''}</p><p>${o.how === 'delivery' ? 'Deliver to: ' + esc(o.address) : 'Will collect from the shop'}</p>${o.note ? `<p>Note: ${esc(o.note)}</p>` : ''}</div>
       <div>${o.items.map(i => `<div class="oi"><b>${esc(i.name)}, ${num(i.qty).toLocaleString('en-IN')} pcs, ${inr(i.total)}</b><p>${i.lines.map(esc).join(', ')}</p>${i.answers.map(a => `<p>${esc(a[0])}: ${esc(a[1])}</p>`).join('')}<div class="att">${pics(i.files)}</div></div>`).join('')}${o.off ? `<p>Offer ${esc(o.code)}: −${inr(o.off)}</p>` : ''}${o.fee ? `<p>Delivery: ${inr(o.fee)}</p>` : ''}</div>
-      <div class="oact"><p>${o.pay.ref ? `UPI transaction ID<br><b class="ref">${esc(o.pay.ref)}</b>` : o.pay.state === 'claimed' ? 'Sent a screenshot' : 'No payment details yet'}</p><div class="att">${o.pay.shot ? pics([{ name: 'payment.jpg', src: o.pay.shot }]) : ''}</div>${o.pay.state === 'received' ? '<button class="quiet" data-a="unpaid">Mark as not paid</button>' : '<button class="btn sm" data-a="paid">Payment received</button>'}
+      <div class="oact"><p>${o.pay.ref ? `UPI transaction ID<br><b class="ref">${esc(o.pay.ref)}</b>` : o.pay.state === 'claimed' ? 'Sent a screenshot' : 'No payment details yet'}</p><div class="att">${o.pay.shot ? pics([{ name: 'payment.jpg', src: o.pay.shot, ...o.pay.photo }]) : ''}</div>${o.pay.state === 'received' ? '<button class="quiet" data-a="unpaid">Mark as not paid</button>' : '<button class="btn sm" data-a="paid">Payment received</button>'}
       <label class="f">Status<select class="t" data-a="status" aria-label="Status of ${esc(o.id)}">${STATUS.map(s => `<option ${s === o.status ? 'selected' : ''}>${s}</option>`).join('')}</select></label>${reply(o, `Hello ${o.name}, about your order ${o.id} at ${S.settings.shop.name}: `)}<button class="quiet" data-a="del">Delete order</button></div></div></article>`).join('')}`);
-    const act = async (id, a, v) => { const o = l.find(x => x.id === id);
+    const act = async (id, a, v) => { const o = l.find(x => x.id === id); Store.problem = '';
       if (a === 'paid') await Store.update('orders', id, { pay: { ...o.pay, state: 'received' } });
       if (a === 'unpaid') await Store.update('orders', id, { pay: { ...o.pay, state: o.pay.ref || o.pay.shot ? 'claimed' : 'due' } });
       if (a === 'status') await Store.update('orders', id, { status: v });
       if (a === 'del') { await Store.remove('orders', id); toast(`${id} deleted`, async () => { await Store.add('orders', o); if (location.hash === '#owner-orders') show('owner-orders'); }); }
-      if (a === 'paid') toast(`${id} is marked as paid`); show('owner-orders'); };
+      if (Store.problem) toast(Store.problem); else if (a === 'paid') toast(`${id} is marked as paid`); show('owner-orders'); };
     rowActions(act);
   }
   function rowActions(act) {
@@ -78,7 +79,7 @@ const Owner = (() => {
     s.onchange = e => { const b = e.target.closest('select[data-a],input[data-a]'); if (b) act(b.closest('[data-id]').dataset.id, b.dataset.a, b.type === 'checkbox' ? b.checked : b.value); };
   }
   async function enquiries() {
-    const l = await Store.list('enquiries');
+    const l = await Store.list('enquiries'); if (!l) return failed('enquiries', 'Enquiries');
     box().innerHTML = shell('enquiries', `<div class="oh"><div><h1>Enquiries</h1><p class="lead">${l.length ? 'Quotes, sample requests, messages, chat leads and email sign-ups.' : 'Quotes, sample requests and messages appear here.'}</p></div></div>${l.map(x => `<article class="ord" data-id="${esc(x.id)}"><header><h2>${esc(x.kind)}</h2><span class="pst ${x.status === 'New' ? 'claimed' : 'received'}">${esc(x.status)}</span><span>${when(x.at)}</span></header><div class="ogrid"><div><b>${esc(x.name)}</b><p>${esc(x.phone)}${x.email && x.email !== x.name ? `<br>${esc(x.email)}` : ''}</p></div><div>${x.fields.map(a => `<p class="pre"><b>${esc(a[0])}</b><br>${esc(a[1])}</p>`).join('')}<div class="att">${pics(x.files)}</div></div><div class="oact">${x.status === 'New' ? '<button class="btn sm" data-a="done">Mark as answered</button>' : ''}${reply(x, `Hello ${x.name}, thank you for writing to ${S.settings.shop.name}. `)}<button class="quiet" data-a="del">Delete</button></div></div></article>`).join('')}`);
     rowActions(async (id, a) => { const o = l.find(x => x.id === id); if (a === 'done') await Store.update('enquiries', id, { status: 'Answered' }); if (a === 'del') { await Store.remove('enquiries', id); toast('Deleted', async () => { await Store.add('enquiries', o); if (location.hash === '#owner-enquiries') show('owner-enquiries'); }); } show('owner-enquiries'); });
   }
@@ -149,11 +150,11 @@ const Owner = (() => {
         { k: 'contact', l: 'Contact and links', t: 'group', of: [words('whatsapp', 'WhatsApp number with country code', { max: 16, h: 'Digits only, for example 91 and then the 10 digit number' }), words('phone', 'Phone for calls', { max: 20 }), words('email', 'Email shown to customers', { max: 80 }), words('instagram', 'Instagram link'), words('facebook', 'Facebook link'), words('justdial', 'Justdial link', { max: 500 }), words('maps', 'Google Maps link')] },
         { k: 'shop', l: 'Shop', t: 'group', of: [words('name', 'Shop name', { max: 40 }), words('tagline', 'Tagline', { max: 80 }), words('since', 'Small line under the logo', { max: 30 }), { k: 'logo', l: 'Your own logo', t: 'pics', px: 400, h: 'Leave empty to use the folded M' }, words('address', 'Address', { t: 'area' }), words('hours', 'Opening hours', { ph: 'Monday to Saturday, 10 am to 8 pm' })] },
         { k: 'delivery', l: 'Delivery', t: 'group', of: [words('pickup', 'Customers can collect from the shop', { t: 'bool' }), words('deliver', 'We deliver', { t: 'bool' }), words('fee', 'Delivery charge in ₹', { t: 'num', h: '0 means “We will confirm”' }), words('freeAbove', 'Free delivery on orders above ₹', { t: 'num', h: '0 means never free' }), words('note', 'Note about delivery', { t: 'area' })] },
-        { k: 'owner', l: 'Private', t: 'group', of: [words('notify', 'Email for order alerts', { h: 'Never shown to customers. Alerts start when the site is connected to a server.' })] }],
+        { k: 'owner', l: 'Private', t: 'group', of: [words('notify', 'Email for order alerts', { h: 'Never shown to customers. Email alerts are not switched on yet.' })] }],
         async v => { v.payment.upi = v.payment.upi.trim(); if (v.payment.upi && !upiOk(v.payment.upi)) return 'The UPI ID should look like name@bank.'; const bad = ['instagram', 'facebook', 'justdial', 'maps'].find(k => v.contact[k] && !/^https:\/\//.test(v.contact[k])); if (bad) return `The ${bad} link should start with https://`; if (v.contact.whatsapp && !phoneOk(v.contact.whatsapp)) return 'The WhatsApp number should be 91 and then 10 digits.'; return put2('settings', v); },
         { after: `<aside class="oprev" id="upiT"></aside>`, extra: '<a class="quiet" href="#owner-password">Change password</a>', preview: d => { $('upiT').innerHTML = upiNow(d); } }); },
     backup: () => {
-      box().innerHTML = shell('backup', `<div class="oh"><div><h1>Backup</h1><p class="lead">Everything you change is kept in this browser only. Copy it here to move it to another computer or to the live website.</p></div></div>
+      box().innerHTML = shell('backup', `<div class="oh"><div><h1>Backup</h1><p class="lead">${Store.remote ? 'Your shop is saved in Supabase. Copy it here now and then to keep a copy of your own.' : 'Everything you change is kept in this browser only. Copy it here to move it to another computer or to the live website.'}</p></div></div>
         <div class="stack onarrow"><h2>Copy out</h2><p class="hint">Products, prices, menu, pages and settings. Orders are not included.</p><textarea class="t" id="bOut" rows="6" readonly aria-label="Backup text"></textarea><div class="btns"><button class="btn" id="bCopy">Copy the backup</button></div>
         <h2>Bring in</h2><textarea class="t" id="bIn" rows="6" aria-label="Paste a backup"></textarea><p class="err" id="bErr" role="alert"></p><div class="btns"><button class="btn line" id="bGo">Use this backup</button></div>
         <h2>Start again</h2><p class="hint">Puts the sample shop back. Orders and enquiries stay.</p><div class="btns"><button class="btn line" id="bReset">Put the sample shop back</button></div></div>`);
@@ -166,7 +167,21 @@ const Owner = (() => {
   };
 
   /* ---------- Login ---------- */
+  function serverLogin(change) {
+    box().innerHTML = `<section class="wrap login">${change ? '' : `<div class="logoc">${Art.logo()}</div>`}<h1>${change ? 'Change password' : 'Owner login'}</h1><p class="lead">${change ? 'Use at least 8 letters or numbers.' : 'For the shop owner only.'}</p>
+      <form class="stack" novalidate>${change ? '' : '<label class="f" for="em">Email<input class="t" id="em" type="email" autocomplete="username" maxlength="200"></label>'}<label class="f" for="pw1">${change ? 'New password' : 'Password'}<input class="t" id="pw1" type="password" autocomplete="${change ? 'new' : 'current'}-password" maxlength="100"></label>${change ? '<label class="f" for="pw2">Type it again<input class="t" id="pw2" type="password" autocomplete="new-password" maxlength="100"></label>' : ''}<p class="err" role="alert"></p><button class="btn big">${change ? 'Save password' : 'Log in'}</button></form><a class="quiet" href="${change ? '#owner-settings' : '#home'}">${change ? 'Back to settings' : 'Back to the shop'}</a></section>`;
+    const f = box().querySelector('form'), b = f.querySelector('.btn'), err = f.querySelector('.err'); f.querySelector('input').focus();
+    f.onsubmit = async e => { e.preventDefault(); const p = $('pw1').value;
+      if (!check(f, change ? [['pw1', p.length >= 8, 'Use at least 8 letters or numbers.'], ['pw2', $('pw2').value === p, 'The two passwords are not the same.']] : [['em', /^\S+@\S+$/.test(val('em')), 'Enter your email address.'], ['pw1', p, 'Enter your password.']])) return;
+      b.disabled = true;
+      if (change) { const ok = await Store.setPass(p); b.disabled = false; if (!ok) { err.textContent = Store.problem; return; } location.hash = 'owner-settings'; toast('Password changed'); return; }
+      b.textContent = 'Opening your shop'; const ok = await Store.login(val('em'), p);
+      if (!ok) { b.disabled = false; b.textContent = 'Log in'; err.textContent = Store.problem; return; }
+      S = Store.loaded; draft = null; dirty = false; redraw(); // the owner also sees what is hidden from customers
+      if (location.hash === '#owner') location.hash = 'owner-orders'; else show(location.hash.slice(1)); };
+  }
   function login(change) {
+    if (Store.remote) return serverLogin(change);
     const first = !Store.hasOwner() || change;
     box().innerHTML = `<section class="wrap login">${change ? '' : `<div class="logoc">${Art.logo()}</div>`}<h1>${change ? 'Change password' : first ? 'Create the owner password' : 'Owner login'}</h1><p class="lead">${first ? 'Choose a password with at least 6 letters or numbers. You use it to manage the shop in this browser.' : 'For the shop owner only.'}</p>
       <form class="stack" novalidate><label class="f" for="pw1">Password<input class="t" id="pw1" type="password" autocomplete="${first ? 'new' : 'current'}-password" maxlength="100"></label>${first ? '<label class="f" for="pw2">Type it again<input class="t" id="pw2" type="password" autocomplete="new-password" maxlength="100"></label>' : ''}<p class="err" role="alert"></p><button class="btn big">${first ? 'Save password' : 'Log in'}</button></form><a class="quiet" href="${change ? '#owner-settings' : '#home'}">${change ? 'Back to settings' : 'Back to the shop'}</a></section>`;
@@ -182,7 +197,7 @@ const Owner = (() => {
     if (!Store.isOwner()) return login();
     const rest = h.replace(/^owner-?/, '') || 'orders', [tab, id] = rest.split('--');
     if (rest !== draftAt && draftAt && dirty) { toast('Your last changes were not saved', (at => () => { location.hash = 'owner-' + at; })(draftAt)); if (rest === 'products' || !FORMS[tab]) { /* keep the draft so that Undo can bring it back */ } }
-    const [o, q] = [await Store.list('orders'), await Store.list('enquiries')]; counts = { orders: o.filter(x => x.status === 'New').length, enquiries: q.filter(x => x.status === 'New').length };
+    const [o, q] = await Promise.all([Store.waiting('orders'), Store.waiting('enquiries')]); counts = { orders: o, enquiries: q }; if (!Store.isOwner()) return login();
     if (tab === 'password') login(true); else if (tab === 'products') id ? product(id) : products(); else if (tab === 'orders') await orders(); else if (tab === 'enquiries') await enquiries(); else if (FORMS[tab]) FORMS[tab](); else { location.replace('#owner-orders'); return; }
     if ($('oOut')) $('oOut').onclick = () => { Store.logout(); draft = null; location.hash = 'home'; };
     const cur = box().querySelector('.owner nav [aria-current]'); if (cur) cur.parentNode.scrollLeft = cur.offsetLeft - 60;

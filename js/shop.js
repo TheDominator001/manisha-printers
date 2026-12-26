@@ -55,13 +55,15 @@ const upField = (id, words, hint, accept = 'image/*,.pdf,.cdr,.ai,.psd') => `<di
 const nameF = id => fld('Your name', id, { attr: 'autocomplete="name"', max: 60 });
 const phoneF = id => fld('WhatsApp number', id, { type: 'tel', attr: 'autocomplete="tel"', max: 20 });
 
-/* Files a customer attaches. Pictures are kept; other files are kept by name only until there is a server. */
+/* Files a customer attaches: { name, src: small picture to show, path: where the server keeps it } */
 const uploads = {};
-function drawFiles(id) { const e = $(id + '-list'); if (e) e.innerHTML = (uploads[id] || []).map((f, i) => `<span>${f.src ? `<img src="${esc(picture(f.src))}" alt="">` : ''}${esc(f.name)}<button type="button" data-rmfile="${id}" data-i="${i}" aria-label="Remove ${esc(f.name)}">${icon('x', 16)}</button></span>`).join('') + ((uploads[id] || []).some(f => !f.src) ? '<small>This file is noted by name. Please send the file itself on WhatsApp.</small>' : ''); }
+function drawFiles(id) { const e = $(id + '-list'); if (e) e.innerHTML = (uploads[id] || []).map((f, i) => `<span>${f.src ? `<img src="${esc(picture(f.src))}" alt="">` : ''}${esc(f.name)}<button type="button" data-rmfile="${id}" data-i="${i}" aria-label="Remove ${esc(f.name)}">${icon('x', 16)}</button></span>`).join('') + ((uploads[id] || []).some(f => !f.src && !f.path) ? '<small>This file is noted by name. Please send the file itself on WhatsApp.</small>' : ''); }
 async function addFiles(id, list) {
   const have = uploads[id] = uploads[id] || [];
-  for (const f of [...list].slice(0, 3 - have.length)) { let src = ''; if (f.type.startsWith('image/')) try { src = await Store.upload(f, 900); } catch { } have.push({ name: f.name, src }); }
-  drawFiles(id);
+  const send = [...($(id)?.closest('form')?.querySelectorAll('button:not([type=button])') || [])], box = $(id + '-list'); // nothing is sent while a file is on its way
+  send.forEach(b => { b.disabled = true; }); if (Store.remote && box) box.insertAdjacentHTML('beforeend', '<small role="status">Uploading. Please wait.</small>');
+  for (const f of [...list].slice(0, 3 - have.length)) have.push(await Store.attach(f));
+  send.forEach(b => { b.disabled = false; }); drawFiles(id);
 }
 document.addEventListener('change', e => { const b = e.target.closest?.('[data-up]'); if (b && e.target.type === 'file') { addFiles(b.dataset.up, e.target.files).then(() => { e.target.value = ''; }); } });
 document.addEventListener('click', e => { const b = e.target.closest('[data-rmfile]'); if (b) { uploads[b.dataset.rmfile].splice(+b.dataset.i, 1); drawFiles(b.dataset.rmfile); } });
@@ -80,6 +82,7 @@ function check(form, checks) {
 }
 const val = id => $(id).value.trim();
 const FULL = 'This browser’s storage is full, so it could not be saved. Remove an attached photo and try again.';
+const notSaved = () => Store.problem || FULL;
 
 /* ---------- Header and menus ---------- */
 const logo = () => { const s = S.settings.shop, pic = picture(s.logo[0]); return `<a class="logo" href="#home" aria-label="${esc(s.name)}, home">${pic ? `<img src="${esc(pic)}" alt="">` : Art.logo()}<span><b>${esc(s.name)}</b><small>${esc(s.since)}</small></span></a>`; };
@@ -293,9 +296,11 @@ V.checkout.after = () => {
     e.preventDefault(); const del = how() === 'delivery', mail = val('co-mail');
     if (!check(f, [['co-name', val('co-name'), 'Enter your name.'], ['co-phone', phoneOk(val('co-phone')), 'Enter a 10 digit WhatsApp number.'], ['co-mail', !mail || /^\S+@\S+\.\S+$/.test(mail), 'Enter an email address like name@example.com, or leave it empty.'], ['co-addr', !del || val('co-addr').length > 9, 'Enter the full delivery address with the PIN code.']])) return;
     const x = sums(), d = today().replace(/-/g, '').slice(2), id = `MP-${d}-${String(Math.floor(Math.random() * 9000) + 1000)}`;
-    const o = { id, at: Date.now(), status: 'New', name: val('co-name'), phone: val('co-phone'), email: mail, how: how(), address: del ? val('co-addr') : '', note: val('co-note'), ...x, items: cartRows().map(r => ({ name: r.p.name, lines: r.lines, qty: r.qty, total: r.total, answers: r.l.answers, files: r.l.files })), pay: { state: 'due', ref: '', shot: '' } };
-    if (!await Store.add('orders', o)) { f.querySelector('.err').textContent = FULL; return; }
-    cart = []; Store.saveCart(cart); $('count').textContent = ''; forget(f); Store.session.set('code', null); location.hash = 'pay-' + id;
+    const o = { id, at: Date.now(), status: 'New', name: val('co-name'), phone: val('co-phone'), email: mail, how: how(), address: del ? val('co-addr') : '', note: val('co-note'), ...x, items: cartRows().map(r => ({ pid: r.p.id, sel: r.l.sel, name: r.p.name, lines: r.lines, qty: r.qty, total: r.total, answers: r.l.answers, files: r.l.files })), pay: { state: 'due', ref: '', shot: '' } };
+    const b = f.querySelector('.btn.big'); b.disabled = true; const placed = await Store.place(o); b.disabled = false;
+    if (!placed && Store.problem === 'price') { S = await Store.load(); await route(); $('co')?.querySelector('.err').append('A price or offer has just changed. Check the new total, then place the order again.'); return; }
+    if (!placed) { f.querySelector('.err').textContent = notSaved(); return; }
+    cart = []; Store.saveCart(cart); $('count').textContent = ''; forget(f); Store.session.set('code', null); location.hash = 'pay-' + placed;
   };
 };
 
@@ -308,7 +313,7 @@ let payOrder = null;
 V.pay = () => {
   const o = payOrder; if (!o) return `<section class="wrap sec first"><h1>We can’t find that order here</h1><p class="lead">Orders open only in the browser that placed them. Send us your order number on WhatsApp and we will check it.</p>${waLink('Hello, I want to check my order.', 'Ask on WhatsApp')}</section>`;
   const p = S.settings.payment, up = upiOk(p.upi), pic = picture(p.qr[0]), paid = o.pay.state !== 'due', send = waLink(orderText(o), 'Send order on WhatsApp');
-  const step = !Store.remote && send ? `<div class="must"><div><b>${paid ? 'Last step: send us the order' : 'Send us the order'}</b><p>Our shop gets your order when you send it on WhatsApp. The message is already written. Attach your design there too.</p></div>${send}</div>` : '';
+  const step = !Store.remote && send ? `<div class="must"><div><b>${paid ? 'Last step: send us the order' : 'Send us the order'}</b><p>Our shop gets your order when you send it on WhatsApp. The message is already written. Attach your design there too.</p></div>${send}</div>` : Store.remote && send ? `<div class="must"><div><b>We have your order</b><p>For a quicker answer, send it to us on WhatsApp too. The message is already written.</p></div>${send}</div>` : '';
   return `<section class="wrap sec first pay2"><h1>${o.pay.state === 'received' ? 'Payment received' : paid ? 'Thank you, we will check your payment' : 'Pay for your order'}</h1><p class="lead">Order ${esc(o.id)}</p>
   ${paid ? `<p class="lead">${o.pay.state === 'received' ? 'We have your payment.' : `You gave transaction ID ${esc(o.pay.ref || 'by screenshot')}. We match it by hand and confirm on WhatsApp.`}</p>${step}` : `
   ${up || pic ? `<div class="upi"><div class="qr">${up ? `<div class="qrbox">${qrSvg(upiLink(o))}</div><p>Scan with any UPI app. The amount is filled in.</p>` : `<div class="qrbox"><img src="${esc(pic)}" alt="Shop UPI QR code"></div><p>Scan with any UPI app and enter ${inr(o.total)}.</p>`}</div>
@@ -317,12 +322,12 @@ V.pay = () => {
   ${up || pic ? step : ''}`}
   <h2>What you ordered</h2>${o.items.map(i => `<div class="li noth"><div><b>${esc(i.name)}</b><p>${i.lines.map(esc).join('<br>')}</p></div><div class="amt"><b>${inr(i.total)}</b><small>${num(i.qty).toLocaleString('en-IN')} pcs</small></div></div>`).join('')}</section>`;
 };
-V.pay.before = async id => { payOrder = await Store.find('orders', id); };
+V.pay.before = async id => { payOrder = await Store.order(id); };
 V.pay.after = id => {
   const f = $('paid'); if (!f) return; uploads.shot = [];
-  f.onsubmit = async e => { e.preventDefault(); const ref = val('pay-ref').replace(/\s/g, ''), shot = (uploads.shot || [])[0]?.src || '';
+  f.onsubmit = async e => { e.preventDefault(); const ref = val('pay-ref').replace(/\s/g, ''), shot = (uploads.shot || []).find(x => x.src || x.path);
     if (!check(f, [['pay-ref', ref ? /^[a-z0-9]{8,35}$/i.test(ref) : shot, ref ? 'That does not look like a transaction ID. It is usually 12 digits.' : 'Type the transaction ID or attach the screenshot.']])) return;
-    if (!await Store.update('orders', id, { pay: { state: 'claimed', ref, shot } })) { f.querySelector('.err').textContent = FULL; return; } uploads.shot = []; await route(); scrollTo(0, 0); };
+    if (!await Store.claim(id, ref, shot)) { f.querySelector('.err').textContent = notSaved(); return; } uploads.shot = []; await route(); scrollTo(0, 0); };
 };
 document.addEventListener('click', e => { const b = e.target.closest('[data-copy]'); if (b) copyText(b.dataset.copy); });
 
@@ -333,7 +338,7 @@ function sent(box, x) { box.innerHTML = `<div class="must col" role="status" tab
 function enquiryForm(id, kind, read, checks) {
   const f = $(id); refill(f);
   f.onsubmit = async e => { e.preventDefault(); if (!check(f, checks())) return; const x = read(), files = Object.entries(uploads).filter(([k]) => f.querySelector(`[data-up="${k}"]`)).flatMap(a => a[1]);
-    if (!await enquire({ kind, ...x, files })) { f.querySelector('.err').textContent = FULL; return; }
+    const b = f.querySelector('.btn.big'); b.disabled = true; const ok = await enquire({ kind, ...x, files }); b.disabled = false; if (!ok) { f.querySelector('.err').textContent = notSaved(); return; }
     f.querySelectorAll('[data-up]').forEach(u => { uploads[u.dataset.up] = []; }); forget(f); sent(f.parentNode, { kind, name: '', phone: '', email: '', fields: [], ...x }); };
   f.querySelectorAll('[data-up]').forEach(u => drawFiles(u.dataset.up));
 }
@@ -406,4 +411,5 @@ function redraw() { drawHeader(); drawFooter(); drawFixed(); }
   document.body.insertAdjacentHTML('afterbegin', Art.DEFS);
   S = await Store.load(); cart = Store.cart(); if (!Array.isArray(cart)) cart = [];
   redraw(); wireHeader(); await route(); setTimeout(popup, 6000);
+  if (Store.stale) toast('We could not load the latest prices. Check your internet, or ask us on WhatsApp.');
 })();

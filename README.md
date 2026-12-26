@@ -10,7 +10,7 @@ Run `python3 -m http.server 8000` in this folder and open `http://localhost:8000
 
 ## The owner side
 
-Click **Owner login** at the bottom of any page. The first time, you choose a password. From there you can change:
+Click **Owner login** at the bottom of any page. With Supabase you log in with your email and password. Without it, you choose a password the first time. From there you can change:
 
 - Orders and enquiries: see them, set a status, press **Payment received**
 - Products: photos, prices, paper, size, finish, quantity discounts, HOT and NEW tags
@@ -19,13 +19,15 @@ Click **Owner login** at the bottom of any page. The first time, you choose a pa
 - Shop and payment: **UPI ID, UPI QR code**, address, WhatsApp, links and logo
 - Backup: copy everything out and bring it in on another computer
 
+## The server
+
+The shop can run on Supabase, so that orders reach the owner and changes show to every customer. [docs/SUPABASE.md](docs/SUPABASE.md) has the steps. Until the publishable key is in `js/config.js`, everything is saved in the visitor's own browser, an order reaches the shop only through **Send order on WhatsApp**, and the owner password only hides the owner pages.
+
+[docs/BACKEND.md](docs/BACKEND.md) explains the tables and rules, and what is still to do.
+
 ## Good to know before going live
 
-- Everything is saved in the visitor's own browser for now. An order reaches the shop only when the customer presses **Send order on WhatsApp**. What the owner changes shows only in the owner's browser.
-- The owner password only hides the owner pages. It is not real security until there is a server.
-- All prices, offers and sample pictures are examples. The refund, privacy and terms pages are drafts to check.
-
-[docs/BACKEND.md](docs/BACKEND.md) lists what the Supabase step must add.
+All prices, offers and sample pictures are examples. The refund, privacy and terms pages are drafts to check.
 
 ## Files
 
@@ -35,7 +37,10 @@ Click **Owner login** at the bottom of any page. The first time, you choose a pa
 | `css/site.css` | All styling |
 | `js/data.js` | Starting categories, products, prices and text |
 | `js/art.js` | Drawn sample pictures and the logo |
-| `js/store.js` | The only place that reads and saves data |
+| `js/config.js` | The Supabase address and publishable key |
+| `js/store.js` | Saves in the browser, used without a key |
+| `js/supabase.js` | Saves in Supabase, used with a key |
+| `supabase/setup.sql` | Tables, rules and functions for Supabase |
 | `js/gallery.js` | The hanging gallery |
 | `js/shop.js` | Customer pages, cart, checkout, UPI, chat |
 | `js/owner.js` | Owner side |
