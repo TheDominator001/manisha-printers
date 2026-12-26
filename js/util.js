@@ -12,7 +12,7 @@ const inr = n => '₹' + num(n).toLocaleString('en-IN', { minimumFractionDigits:
 
 /* Links typed by the owner: only web pages, phone, mail and pages of this site. */
 const link = u => (/^(https?:\/\/|tel:|mailto:|#)/i.test(String(u ?? '').trim()) ? String(u).trim() : '');
-const colour = (c, d = '#e3f3f0') => (/^#[0-9a-f]{6}$/i.test(c) ? c : d);
+const colour = (c, d = '#fbe3ec') => (/^#[0-9a-f]{6}$/i.test(c) ? c : d);
 const picture = s => (/^(data:image\/(png|jpe?g|webp|gif);base64,|https:\/\/)/i.test(s) ? s : '');
 const phoneOk = v => { const d = String(v).replace(/\D/g, ''); return d.length >= 10 && d.length <= 13; };
 

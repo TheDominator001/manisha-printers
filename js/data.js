@@ -34,7 +34,7 @@ const DEFAULTS = (() => {
     { id: 'wedding', name: 'Wedding Invitations', short: 'Wedding', bg: '#fbe3ec', ink: '#5b0f38', serif: true, line: 'Lagna patrika, invitation boxes and every small card the wedding needs.',
       promo: { title: 'See it before you print', text: 'Ask for a sample card in the paper and foil you like.', btn: 'Ask for a sample', link: '#samples', bg: '#fbe3ec' },
       groups: [
-        ['designs', 'Card designs', 'invite', 'A ready design. Give us the names, date and venue and we set them for you.', null],
+        ['designs', 'Card designs', 'invite', 'A ready design. Give us the names, date and venue and we set them for you.', null, 'wedding'],
         ['community', 'By tradition', 'invite', 'Set in the wording, symbols and script your family uses.', `Marathi Lagna Patrika|scroll|28|HOT||Traditional Marathi wording, with Ganpati and kuldevta lines set in Devanagari.
 Hindu Wedding Cards|fold|32|||Folded card with Ganesh, kalash or mandap artwork.
 Muslim Wedding Cards|fold|32|||Nikah and walima cards in Urdu, Hindi, Marathi or English.
@@ -73,11 +73,12 @@ Naming Ceremony Cards|fold|14||| Barse and namkaran cards.
 Munj Invitations|scroll|22|||Upanayan and vratabandha cards.
 Housewarming Cards|fold|14|||Vastu shanti and gruhapravesh invitations.
 Dohale Jevan Cards|flyer|14||Dohale jevan|Baby shower cards in Marathi or English.
-Remembrance Cards|letter|10|||Quietly set cards for shraddh and prayer meetings.`]] },
+Remembrance Cards|letter|10|||Quietly set cards for shraddh and prayer meetings.`, 'occasion']] },
 
     { id: 'flex', name: 'Flex & Banner Printing', short: 'Flex & Banners', bg: '#ffe6d6', ink: '#5a1f06', line: 'Banners, boards and standees, priced by the square foot.',
       promo: { title: 'Know the size already?', text: 'Type the width and height on any banner and see the price.', btn: 'Price a banner', link: '#p-flex-flex-banner', bg: '#ffe6d6' },
       groups: [
+        ['designs', 'Ready banner designs', 'flex', 'Pick a design and give us the wording.', '', 'flex'],
         ['banners', 'Banners', 'flex', 'Printed in full colour to any size.', `Flex Banner|banner|12|HOT|Grand opening|The everyday outdoor banner, for shops, events and announcements.
 Star Flex Banner|banner|20||Big sale|Smoother and stronger, for banners people see up close.
 Backlit Flex|board|28||Your shop name|Lets light through evenly, for glow boards.
@@ -106,8 +107,8 @@ Welcome Arch|board|26||Swagat|Printed panels for an entrance gate.
 Flags and Bunting|flags|40|||Strings of printed flags.
 Photo Booth Backdrop|frame|24|||`]] },
 
-    { id: 'school', name: 'School & Corporate Printing', short: 'School & Corporate', bg: '#dcf4f8', ink: '#0c3b47', line: 'From admission forms to annual reports, printed in one place.',
-      promo: { title: 'Printing for a whole school?', text: 'Send one list. Get one price for ID cards, diaries and report cards.', btn: 'Get a quote', link: '#quote', bg: '#dcf4f8' },
+    { id: 'school', name: 'School & Corporate Printing', short: 'School & Corporate', bg: '#e1edfb', ink: '#0d2c55', line: 'From admission forms to annual reports, printed in one place.',
+      promo: { title: 'Printing for a whole school?', text: 'Send one list. Get one price for ID cards, diaries and report cards.', btn: 'Get a quote', link: '#quote', bg: '#e1edfb' },
       groups: [
         ['id', 'ID cards', 'idcard', 'Send a list and photos. We print one for each person.', `School ID Cards|id|35|HOT|School|
 Company ID Cards|id|45||Staff|
@@ -143,6 +144,7 @@ Fridge Magnets|die|35|NEW|Hello!|`]] },
     { id: 'offset', name: 'Offset & Digital Printing', short: 'Offset & Digital', bg: '#fff0c9', ink: '#573c00', line: 'Offset for thousands, digital for a few. We tell you which costs less.',
       promo: { title: 'Need only a few copies?', text: 'Digital printing has no plate cost, so small runs stay cheap.', btn: 'Ask for a price', link: '#quote', bg: '#fff0c9' },
       groups: [
+        ['designs', 'Ready card designs', 'vcard', 'Pick a design and send your name, work and number.', '', 'card'],
         ['cards', 'Visiting cards', 'vcard', 'Printed on both sides if you like, trimmed and boxed.', `Standard Visiting Cards|card|2|HOT||
 Matt and Velvet Cards|card|3|||A soft finish that does not show fingerprints.
 Foil Visiting Cards|card|6|NEW||Gold, silver or copper foil on the name or logo.
@@ -206,9 +208,10 @@ Header Cards|flyer|3||Rs 50|
 Thank You Inserts|letter|2|||
 Warranty Cards|card|2|||`]] },
 
-    { id: 'stickers', name: 'Vinyl & Sticker Printing', short: 'Stickers', bg: '#dff1ee', ink: '#0b3f38', line: 'Any shape, any size, on paper, vinyl or foil.',
-      promo: { title: 'Not sure which sticker sticks?', text: 'Tell us the surface and we suggest the right material.', btn: 'Ask us', link: '#contact', bg: '#dff1ee' },
+    { id: 'stickers', name: 'Vinyl & Sticker Printing', short: 'Stickers', bg: '#ffe2e0', ink: '#5c1512', line: 'Any shape, any size, on paper, vinyl or foil.',
+      promo: { title: 'Not sure which sticker sticks?', text: 'Tell us the surface and we suggest the right material.', btn: 'Ask us', link: '#contact', bg: '#ffe2e0' },
       groups: [
+        ['designs', 'Ready label designs', 'sticker', 'Pick a design and we set your own name on it.', '', 'label'],
         ['paper', 'Paper stickers', 'sticker', 'For boxes, jars and envelopes kept indoors.', `Gloss and Matt Paper Stickers|round|1.5|HOT||
 Kraft Paper Stickers|round|1.8||Natural|
 Fluorescent Stickers|die|1.8||Offer|
@@ -238,8 +241,8 @@ Radium Reflective Stickers|vehicle|70||Caution|
 Wall Decals|board|50||Dream big|
 Glass Door Stickers|glass|40||Pull|`]] },
 
-    { id: 'stationery', name: 'Stationeries', short: 'Stationery', bg: '#eef3d6', ink: '#37420c', line: 'Bill books, letterheads and supplies for shops, offices and schools.',
-      promo: { title: 'New GST bill book?', text: 'Send your old one on WhatsApp. We set the new one to match.', btn: 'Start a bill book', link: '#p-stationery-gst-bill-books', bg: '#eef3d6' },
+    { id: 'stationery', name: 'Stationeries', short: 'Stationery', bg: '#f3ebe6', ink: '#43291f', line: 'Bill books, letterheads and supplies for shops, offices and schools.',
+      promo: { title: 'New GST bill book?', text: 'Send your old one on WhatsApp. We set the new one to match.', btn: 'Start a bill book', link: '#p-stationery-gst-bill-books', bg: '#f3ebe6' },
       groups: [
         ['bills', 'Bill and account books', 'billbook', 'Numbered and perforated, with carbonless copies.', `GST Bill Books|bill|120|HOT||
 Receipt Books|bill|80||Receipt|
@@ -275,13 +278,13 @@ Desk Calendars|calendar|60|||`]] },
   const categories = [], products = [];
   CATS.forEach((c, ci) => {
     categories.push({ id: c.id, name: c.name, short: c.short, line: c.line, bg: c.bg, ink: c.ink, serif: !!c.serif, on: true, photo: [], promo: { on: true, ...c.promo }, groups: c.groups.map(([id, name, , blurb]) => ({ id, name, blurb })) });
-    c.groups.forEach(([gid, , set, blurb, rows], gi) => {
+    c.groups.forEach(([gid, , set, blurb, rows, ready], gi) => {
       const s = SETS[set];
       const add = (name, art, price, tag, label, desc, extra) => products.push({
         id: c.id + '-' + slug(name), cat: c.id, group: gid, name, desc: (desc || '').trim() || blurb + (WORDS[set] ? ' ' + WORDS[set] : ''), art, pal: (ci + gi + products.length) % 6, label: label || '',
         design: '', photos: [], unit: s.unit || 'piece', price, options: copyOf(s.options), qtys: copyOf(s.qtys), asks: [...s.asks], tag: tag || '', featured: tag === 'HOT', on: true, ...extra });
-      if (!rows) Art.designs.forEach((a, i) => add(a.name, 'fold', a.price, i == 1 ? 'HOT' : i == 5 ? 'NEW' : '', '', a.desc, { design: a.id, pal: i % 6 }));
-      else rows.split('\n').forEach(r => { const [n, a, p, t, l, d] = r.split('|'); add(n.trim(), a, +p, t, l, d); });
+      Art.designs.filter(a => (a.set || 'wedding') === ready).forEach((a, i) => add(a.name, 'fold', a.price, { genda: 'HOT', paithani: 'NEW', raat: 'NEW', haathi: 'NEW', bappa: 'HOT', phool: 'HOT', masala: 'HOT' }[a.id], '', a.desc, { design: a.id, pal: i % 6 }));
+      if (rows) rows.split('\n').forEach(r => { const [n, a, p, t, l, d] = r.split('|'); add(n.trim(), a, +p, t, l, d); });
     });
   });
 
@@ -295,7 +298,7 @@ Desk Calendars|calendar|60|||`]] },
 
   const home = {
     strip: ['Since 1985, Station Road, Chalisgaon', 'Pay by UPI with no extra charge', 'Send your design on WhatsApp'],
-    hero: { title: 'Good news travels on good paper', text: 'Wedding cards, banners, boxes and bill books from Manisha Printers in Chalisgaon. Pick a card off the line to begin.', btn: 'See wedding cards', link: '#c-wedding', btn2: 'Get a quote', link2: '#quote', bg: '#dff1ee' },
+    hero: { title: 'Good news travels on good paper', text: 'Wedding cards, banners, boxes and bill books from Manisha Printers in Chalisgaon. Pick a card off the line to begin.', btn: 'See wedding cards', link: '#c-wedding', btn2: 'Get a quote', link2: '#quote', bg: '#fde8f2' },
     gallery: { cat: 'wedding' },
     trust: [{ icon: 'press', title: 'Printing since 1985', text: 'Our shop is on Station Road, Chalisgaon' }, { icon: 'proof', title: 'You approve it first', text: 'We send the design before we print' }, { icon: 'rupee', title: 'Pay straight by UPI', text: 'No gateway, no extra charge' }],
     slides: [

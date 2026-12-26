@@ -1,7 +1,7 @@
 /* The hanging gallery: samples on a line that drift past.
    makeGallery(box, products, { onPick }) returns stop(). */
 function makeGallery(box, products, { onPick }) {
-  const list = products.slice(0, 12), N = list.length;
+  const list = products.slice(0, 18), N = list.length;
   if (!N) { box.innerHTML = ''; return () => { }; }
   const M = N * Math.ceil(8 / N) * 2; // enough samples to fill a wide screen and wrap round
   box.innerHTML = `<div class="stage" tabindex="0" role="group" aria-label="Hanging samples. Left and right arrow keys move them, Enter opens the front one."><svg class="rope" aria-hidden="true"><path fill="none"/></svg><div class="world" aria-hidden="true"></div></div>
