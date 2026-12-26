@@ -4,5 +4,5 @@
    While supabaseKey is empty, the site runs without a server and saves in the visitor's own browser. */
 const CONFIG = {
   supabaseUrl: 'https://gpictjhjhpfvafrjiudh.supabase.co',
-  supabaseKey: '',
+  supabaseKey: 'sb_publishable_9cKQ8ArXjW38OLe8V_m4fg_NZ91_9SQ',
 };
