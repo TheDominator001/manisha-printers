@@ -32,6 +32,7 @@ main:focus{outline:0}
 .btns{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 .quiet{min-height:44px;display:inline-flex;align-items:center;text-decoration:underline;text-underline-offset:3px;font-size:15px}
 .round{width:44px;height:44px;display:grid;place-items:center;border-radius:50%;flex:none}.round:hover{background:#0000000f}
+.btn:disabled{opacity:.6;cursor:default}
 .tag{display:inline-block;font:600 11px/18px Poppins,sans-serif;padding:0 6px;border-radius:3px;background:var(--brand);color:#fff;margin-left:6px;vertical-align:2px;letter-spacing:0}
 .tag.new{background:var(--plum)}
 

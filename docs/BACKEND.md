@@ -1,27 +1,32 @@
-# Moving from browser storage to Supabase
+# How the server side works
 
-`js/store.js` is the only file that reads or saves data. Keep its method names, replace their bodies, and set `remote: true`. The site then stops asking customers to send orders on WhatsApp by hand.
+Set-up steps for the owner are in [SUPABASE.md](SUPABASE.md).
+
+`js/supabase.js` and `js/store.js` have the same methods. With a key in `js/config.js` the site uses Supabase, without one it uses the browser. No other file talks to the server.
 
 ## Tables
 
-| Table | Columns | Who can read | Who can write |
+| Table | Holds | Who can read | Who can write |
 |---|---|---|---|
-| `content` | `name` (settings, home, categories, products, offers, pages), `value` json | Everyone | Owner |
-| `private_settings` | `notify_email` | Owner | Owner |
-| `orders` | `id`, `at`, `status`, customer fields, `items` json, totals, `pay` json | Owner. A customer reads one order through a function that needs its secret link | Created by a function, changed by the owner |
-| `enquiries` | `id`, `at`, `kind`, `status`, `name`, `phone`, `email`, `fields` json, `files` json | Owner | Anyone may add, owner may change |
+| `products`, `categories`, `offers`, `pages` | one row each, as json, with its place in the list | Everyone, only what is showing. The owner reads all | Owner |
+| `shop` | `settings`, `home`, `private` (the owner's alert email) | Everyone, except `private` | Owner |
+| `orders` | orders and payment details | Owner. A customer opens one order through `get_order` with its secret key | `place_order` and `claim_payment`, then the owner |
+| `enquiries` | quotes, samples, messages, chat leads, sign-ups | Owner | Anyone may add, the owner changes |
+| `owners` | the one owner account | Nobody | Nobody, only `setup.sql` |
+| `hits` | a count of recent requests, for the limit | Nobody | The functions |
 
-Turn on row level security for every table. `settings.owner.notify` must move out of `settings` into `private_settings`, because `content` is public.
+Files: the `pictures` bucket is public, for the shop's own photos. The `artwork` bucket is private, for what customers attach (15 MB each). The owner opens those through links that last one hour.
 
-## What the server must do itself
+## What the database does itself
 
-- **Prices.** Work out the total again from `products` and `offers` when an order is placed. Never trust the total sent by the browser.
-- **Payment details.** When a customer sends a UPI transaction ID, only that field and the screenshot may change. `received` is set by the owner only.
-- **Order links.** The order number is easy to guess, so give each order a long random key as well.
-- **Login.** One owner account in Supabase Auth, with sign-ups switched off. Remove the browser password.
-- **Files.** One public bucket for product photos and one private bucket for customer artwork, with a size limit and a list of allowed types (PDF, CDR, AI, PSD, images).
-- **Spam.** A captcha and a rate limit on orders and enquiries.
-- **Email.** Send the owner an email for each new order or enquiry.
+- **Prices.** `place_order` works out every price from the saved products and offers. If the customer's page showed another total, the order is refused and the page loads the new prices. Its sums must stay the same as `priceOf()`, `discount()` and `ship()` in `js/shop.js`.
+- **Payments.** A customer can only add a transaction ID or screenshot. Only the owner can mark an order as paid.
+- **Limits.** 40 orders and enquiries an hour from one connection, 200 attached files an hour in all.
+
+## Still to do
+
+- **Email alerts** for new orders and enquiries. This needs a server function and an email service.
+- **A captcha**, if spam starts.
 
 ## UPI
 
@@ -40,6 +45,3 @@ Today `findProducts()` in `js/shop.js` matches words, colours and a price limit.
 
 Import the repository, choose **Other** as the framework, leave the build command empty and the output folder as the root.
 
-## Moving the owner's changes
-
-Browser storage belongs to one web address. Before moving to a new address, open **Owner > Backup**, copy the text, and paste it into the same page on the new site.
